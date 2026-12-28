@@ -38,6 +38,8 @@ import { StockManagementView } from '../stock/StockManagementView';
 import { RecordSaleView } from '../sales/RecordSaleView';
 import { ReorderManagementView } from '../reorder/ReorderManagementView';
 import { DeadStockView } from '../deadstock/DeadStockView';
+import { DataSafetyPanel } from '../settings/DataSafetyPanel';
+import { requestPersistentStorage } from '../../db/backup';
 import { getCopy } from './i18n';
 
 const DEAD_DAY_OPTIONS = [30, 60, 90];
@@ -49,11 +51,13 @@ export function DashboardPage() {
   const [stockFilter, setStockFilter] = useState<'all' | 'low' | 'dead'>('all');
   const [isOnline, setIsOnline] = useState(() => navigator.onLine);
   const [savedMsg, setSavedMsg] = useState(false);
+  const [dbError, setDbError] = useState<string | null>(null);
 
   // Live IndexedDB queries (real data, zero hardcoded stats)
   const profile = useLiveQuery(() => db.profile.toCollection().first(), []);
   const products = useLiveQuery(() => db.products.toArray(), []) ?? [];
   const sales = useLiveQuery(() => db.sales.orderBy('createdAt').reverse().toArray(), []) ?? [];
+  const movementCount = useLiveQuery(() => db.movements.count(), []) ?? 0;
 
   const lang: AppLanguage = profile?.language ?? 'en';
   const shopName = profile?.name || 'My Dukaan';
@@ -70,6 +74,18 @@ export function DashboardPage() {
     setDraftOwner(profile?.ownerName || '');
     setDraftDeadDays(profile?.deadStockDays ?? 30);
   }, [profile?.name, profile?.ownerName, profile?.deadStockDays]);
+
+  useEffect(() => {
+    db.open()
+      .then(() => {
+        void requestPersistentStorage();
+      })
+      .catch(() => {
+        setDbError(
+          'Local database could not open in this browser. Check storage permissions or private mode.'
+        );
+      });
+  }, []);
 
   useEffect(() => {
     const onOnline = () => setIsOnline(true);
@@ -225,11 +241,16 @@ export function DashboardPage() {
             </div>
 
             <div className="flex shrink-0 items-center gap-2">
-              {/* Online / Offline Indicator */}
+              {/* Online / Offline Indicator (Green = Online, Yellow = Offline; never falsely says Synced) */}
               <span
                 className={`inline-flex items-center gap-1.5 rounded-full border-2 border-ink px-2.5 py-1 text-[11px] font-extrabold shadow-retro-sm sm:px-3 sm:text-xs ${
-                  isOnline ? 'bg-mint text-ink' : 'bg-mustard text-ink'
+                  isOnline ? 'bg-emerald-500 text-white' : 'bg-mustard text-ink'
                 }`}
+                title={
+                  isOnline
+                    ? 'Online • Data saved locally on this device'
+                    : 'Offline • Data saved locally on this device'
+                }
               >
                 {isOnline ? (
                   <Wifi className="h-3.5 w-3.5" strokeWidth={2.5} />
@@ -265,6 +286,11 @@ export function DashboardPage() {
 
         {/* Page Views */}
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+          {dbError && (
+            <div className="mb-5 rounded-2xl border-3 border-ink bg-red-100 px-4 py-3 text-sm font-extrabold text-red-800 shadow-retro-sm">
+              {dbError}
+            </div>
+          )}
           {/* ---------------- OVERVIEW TAB ---------------- */}
           {tab === 'overview' && (
             <div className="space-y-6">
@@ -778,6 +804,13 @@ export function DashboardPage() {
                   </div>
                 </form>
               </Card>
+
+              <DataSafetyPanel
+                lang={lang}
+                productCount={products.length}
+                salesCount={sales.length}
+                movementCount={movementCount}
+              />
 
               <Card tone="cream" className="p-6">
                 <h3 className="font-display text-lg font-extrabold text-forest-dark">
