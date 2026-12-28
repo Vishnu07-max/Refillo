@@ -4,7 +4,7 @@ export type AppRoute = '/' | '/demo' | '/login' | '/get-started' | '/dashboard';
 
 export type ShopType = 'kirana' | 'chemist' | 'hardware' | 'stationery';
 
-export type DashboardTab = 'overview' | 'stock' | 'sale' | 'reorder' | 'sales' | 'settings';
+export type DashboardTab = 'overview' | 'stock' | 'sale' | 'reorder' | 'deadstock' | 'sales' | 'settings';
 
 export type StockMovementType = 'opening' | 'in' | 'sale' | 'damage' | 'correct';
 
@@ -63,5 +63,8 @@ export interface ShopProfile {
   phone: string;
   language: AppLanguage;
   deadStockDays?: number;
+  leadTimeDays?: number;
+  safetyStock?: number;
+  fallbackMultiplier?: number;
   createdAt: string;
 }

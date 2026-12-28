@@ -4,9 +4,7 @@ import {
   AlertTriangle,
   ArrowLeft,
   Boxes,
-  Check,
   ClipboardList,
-  Copy,
   Home,
   Languages,
   Package,
@@ -14,7 +12,6 @@ import {
   Plus,
   ReceiptText,
   Settings,
-  Share2,
   ShoppingCart,
   Trash2,
   TrendingDown,
@@ -39,9 +36,11 @@ import type { AppLanguage, DashboardTab } from '../../types';
 import { ProductFormModal } from '../stock/ProductFormModal';
 import { StockManagementView } from '../stock/StockManagementView';
 import { RecordSaleView } from '../sales/RecordSaleView';
+import { ReorderManagementView } from '../reorder/ReorderManagementView';
+import { DeadStockView } from '../deadstock/DeadStockView';
 import { getCopy } from './i18n';
 
-const DEAD_DAY_OPTIONS = [15, 30, 45, 60];
+const DEAD_DAY_OPTIONS = [30, 60, 90];
 
 export function DashboardPage() {
   const { navigate } = useRouter();
@@ -49,7 +48,6 @@ export function DashboardPage() {
   const [addOpen, setAddOpen] = useState(false);
   const [stockFilter, setStockFilter] = useState<'all' | 'low' | 'dead'>('all');
   const [isOnline, setIsOnline] = useState(() => navigator.onLine);
-  const [copied, setCopied] = useState(false);
   const [savedMsg, setSavedMsg] = useState(false);
 
   // Live IndexedDB queries (real data, zero hardcoded stats)
@@ -124,30 +122,6 @@ export function DashboardPage() {
     setTimeout(() => setSavedMsg(false), 2200);
   };
 
-  const reorderText = useMemo(() => {
-    const header =
-      lang === 'en'
-        ? `REFILLO Reorder List — ${shopName}\n`
-        : `REFILLO रीऑर्डर लिस्ट — ${shopName}\n`;
-    const lines = lowStockItems.map((item) => {
-      const suggested = Math.max(item.reorderLevel * 2 - item.stock, 5);
-      return `• ${lang === 'en' ? item.name : item.hindiName}: ${suggested} ${item.unit} (left: ${item.stock})`;
-    });
-    return `${header}${lines.join('\n')}`;
-  }, [lowStockItems, shopName, lang]);
-
-  const handleCopyOrder = async () => {
-    if (!lowStockItems.length) return;
-    await navigator.clipboard.writeText(reorderText);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
-
-  const handleShareWhatsApp = () => {
-    if (!lowStockItems.length) return;
-    window.open(`https://wa.me/?text=${encodeURIComponent(reorderText)}`, '_blank', 'noopener');
-  };
-
   const handleClearData = async () => {
     if (window.confirm(t.clearConfirm)) {
       await clearShopData();
@@ -158,6 +132,7 @@ export function DashboardPage() {
     { id: 'overview', label: t.navDashboard, icon: Home },
     { id: 'stock', label: t.navStock, icon: Boxes, badge: products.length || undefined },
     { id: 'reorder', label: t.navReorder, icon: ClipboardList, badge: lowStockItems.length || undefined },
+    { id: 'deadstock', label: t.statNoMovement, icon: TrendingDown, badge: noMovementItems.length || undefined },
     { id: 'sales', label: t.navSales, icon: ReceiptText },
     { id: 'settings', label: t.navSettings, icon: Settings },
   ];
@@ -170,7 +145,7 @@ export function DashboardPage() {
   return (
     <div className="min-h-screen bg-check-cream text-ink">
       {/* Desktop Left Sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r-4 border-ink bg-check-forest p-4 text-paper lg:flex">
+      <aside className="no-print fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r-4 border-ink bg-check-forest p-4 text-paper lg:flex">
         <button onClick={() => navigate('/')} className="mb-6 text-left">
           <RefilloLogo inverted showTagline />
         </button>
@@ -228,7 +203,7 @@ export function DashboardPage() {
       {/* Main Content Area */}
       <div className="flex min-h-screen flex-col pb-24 lg:pl-64 lg:pb-10">
         {/* Top Dashboard Header */}
-        <header className="sticky top-0 z-30 border-b-4 border-ink bg-cream/95 backdrop-blur-sm">
+        <header className="no-print sticky top-0 z-30 border-b-4 border-ink bg-cream/95 backdrop-blur-sm">
           <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
             <div className="flex min-w-0 items-center gap-3">
               <button onClick={() => navigate('/')} className="shrink-0 lg:hidden">
@@ -383,10 +358,7 @@ export function DashboardPage() {
                 <Card
                   tone="cream"
                   interactive
-                  onClick={() => {
-                    setStockFilter('dead');
-                    setTab('stock');
-                  }}
+                  onClick={() => setTab('deadstock')}
                   className="p-4 sm:p-5"
                 >
                   <div className="flex items-center justify-between">
@@ -682,73 +654,24 @@ export function DashboardPage() {
 
           {/* ---------------- REORDER TAB ---------------- */}
           {tab === 'reorder' && (
-            <div className="space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h1 className="font-display text-3xl font-extrabold text-forest-dark">
-                    {t.reorderTitle} ({lowStockItems.length})
-                  </h1>
-                  <p className="text-sm font-semibold text-ink/75">{t.reorderSub}</p>
-                </div>
-                {lowStockItems.length > 0 && (
-                  <div className="flex flex-wrap gap-2">
-                    <Button variant="secondary" size="sm" onClick={() => void handleCopyOrder()}>
-                      {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                      {copied ? t.copiedOrder : t.copyOrder}
-                    </Button>
-                    <Button variant="mint" size="sm" onClick={handleShareWhatsApp}>
-                      <Share2 className="h-4 w-4" /> {t.whatsappShare}
-                    </Button>
-                  </div>
-                )}
-              </div>
+            <ReorderManagementView
+              lang={lang}
+              shopName={shopName}
+              profile={profile}
+              products={products}
+              sales={sales}
+            />
+          )}
 
-              {lowStockItems.length === 0 ? (
-                <Card tone="paper" className="p-8 text-center">
-                  <KiranaMascot mood="happy" className="mx-auto h-20 w-20" />
-                  <h3 className="mt-3 font-display text-xl font-extrabold text-forest-dark">
-                    {t.emptyLowTitle}
-                  </h3>
-                  <p className="mt-1 text-sm font-semibold text-ink/70">{t.emptyLowSub}</p>
-                </Card>
-              ) : (
-                <Card tone="paper" className="overflow-hidden">
-                  <div className="divide-y-2 divide-ink/10">
-                    {lowStockItems.map((item) => {
-                      const suggested = Math.max(item.reorderLevel * 2 - item.stock, 5);
-                      return (
-                        <div
-                          key={item.id}
-                          className="flex flex-wrap items-center justify-between gap-3 px-5 py-4"
-                        >
-                          <div>
-                            <p className="font-display text-base font-extrabold text-forest-dark">
-                              {lang === 'en' ? item.name : item.hindiName}
-                            </p>
-                            <p className="text-xs font-bold text-ink/70">
-                              Available: {item.stock} {item.unit} • Alert: {item.reorderLevel}{' '}
-                              {item.unit}
-                            </p>
-                          </div>
-                          <div className="flex items-center gap-3">
-                            <Badge tone="mustard">
-                              Order {suggested} {item.unit}
-                            </Badge>
-                            <Button
-                              variant="forest"
-                              size="sm"
-                              onClick={() => item.id && void restockItem(item.id, suggested)}
-                            >
-                              {t.markRestocked}
-                            </Button>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </Card>
-              )}
-            </div>
+          {/* ---------------- NO MOVEMENT / DEAD STOCK TAB ---------------- */}
+          {tab === 'deadstock' && (
+            <DeadStockView
+              lang={lang}
+              products={products}
+              sales={sales}
+              deadStockDays={deadStockDays}
+              onGoToSale={() => setTab('sale')}
+            />
           )}
 
           {/* ---------------- SALES HISTORY TAB ---------------- */}
@@ -880,7 +803,7 @@ export function DashboardPage() {
 
       {/* Mobile Fixed Bottom Navigation Bar */}
       <nav
-        className="fixed inset-x-0 bottom-0 z-40 border-t-4 border-ink bg-paper px-2 pb-2 pt-1.5 lg:hidden"
+        className="no-print fixed inset-x-0 bottom-0 z-40 border-t-4 border-ink bg-paper px-2 pb-2 pt-1.5 lg:hidden"
         aria-label="Mobile dashboard navigation"
       >
         <div className="mx-auto grid max-w-md grid-cols-5 items-end gap-1">
