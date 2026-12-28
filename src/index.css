@@ -1,0 +1,140 @@
+@import '@fontsource/bricolage-grotesque/600.css';
+@import '@fontsource/bricolage-grotesque/700.css';
+@import '@fontsource/bricolage-grotesque/800.css';
+@import '@fontsource/plus-jakarta-sans/400.css';
+@import '@fontsource/plus-jakarta-sans/500.css';
+@import '@fontsource/plus-jakarta-sans/600.css';
+@import '@fontsource/plus-jakarta-sans/700.css';
+@import '@fontsource/plus-jakarta-sans/800.css';
+@import '@fontsource/noto-sans-devanagari/500.css';
+@import '@fontsource/noto-sans-devanagari/700.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: #fff5dc;
+    color: #172c22;
+    font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', system-ui, sans-serif;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  .font-display {
+    font-family: 'Bricolage Grotesque', 'Noto Sans Devanagari', system-ui, sans-serif;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@layer utilities {
+  /* Signature Retro-Modern Indian Checkerboard Patterns */
+  .bg-check-cream {
+    background-color: #fff5dc;
+    background-image:
+      linear-gradient(45deg, #fbe8b8 25%, transparent 25%),
+      linear-gradient(-45deg, #fbe8b8 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #fbe8b8 75%),
+      linear-gradient(-45deg, transparent 75%, #fbe8b8 75%);
+    background-size: 56px 56px;
+    background-position:
+      0 0,
+      0 28px,
+      28px -28px,
+      -28px 0;
+  }
+
+  .bg-check-cream-soft {
+    background-color: #fff8e6;
+    background-image:
+      linear-gradient(45deg, rgba(255, 211, 78, 0.17) 25%, transparent 25%),
+      linear-gradient(-45deg, rgba(255, 211, 78, 0.17) 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, rgba(255, 211, 78, 0.17) 75%),
+      linear-gradient(-45deg, transparent 75%, rgba(255, 211, 78, 0.17) 75%);
+    background-size: 64px 64px;
+    background-position:
+      0 0,
+      0 32px,
+      32px -32px,
+      -32px 0;
+  }
+
+  .bg-check-mustard {
+    background-color: #ffd34e;
+    background-image:
+      linear-gradient(45deg, #f9c42e 25%, transparent 25%),
+      linear-gradient(-45deg, #f9c42e 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #f9c42e 75%),
+      linear-gradient(-45deg, transparent 75%, #f9c42e 75%);
+    background-size: 60px 60px;
+    background-position:
+      0 0,
+      0 30px,
+      30px -30px,
+      -30px 0;
+  }
+
+  .bg-check-forest {
+    background-color: #075b42;
+    background-image:
+      linear-gradient(45deg, #064e38 25%, transparent 25%),
+      linear-gradient(-45deg, #064e38 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #064e38 75%),
+      linear-gradient(-45deg, transparent 75%, #064e38 75%);
+    background-size: 40px 40px;
+    background-position:
+      0 0,
+      0 20px,
+      20px -20px,
+      -20px 0;
+  }
+
+  .bg-check-mint {
+    background-color: #d9fae8;
+    background-image:
+      linear-gradient(45deg, rgba(139, 232, 184, 0.45) 25%, transparent 25%),
+      linear-gradient(-45deg, rgba(139, 232, 184, 0.45) 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, rgba(139, 232, 184, 0.45) 75%),
+      linear-gradient(-45deg, transparent 75%, rgba(139, 232, 184, 0.45) 75%);
+    background-size: 48px 48px;
+    background-position:
+      0 0,
+      0 24px,
+      24px -24px,
+      -24px 0;
+  }
+
+  /* Retro thick-border + offset shadow helpers */
+  .retro-card {
+    border: 3px solid #172c22;
+    box-shadow: 5px 5px 0px #172c22;
+  }
+
+  .retro-card-lg {
+    border: 4px solid #172c22;
+    box-shadow: 8px 8px 0px #10392d;
+  }
+
+  .retro-hover {
+    transition:
+      transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .retro-hover:hover {
+    transform: translate(-2px, -3px);
+    box-shadow: 7px 8px 0px #172c22;
+  }
+
+  .retro-press:active {
+    transform: translate(2px, 2px);
+    box-shadow: 2px 2px 0px #172c22;
+  }
+}
