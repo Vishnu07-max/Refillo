@@ -9,12 +9,10 @@ import {
   Copy,
   Home,
   Languages,
-  Minus,
   Package,
   PackagePlus,
   Plus,
   ReceiptText,
-  Search,
   Settings,
   Share2,
   ShoppingCart,
@@ -32,17 +30,16 @@ import { Card } from '../../components/ui/Card';
 import {
   clearShopData,
   db,
-  deleteProduct,
   ensureSeeded,
   isToday,
-  recordQuickSale,
   restockItem,
   saveShopProfile,
 } from '../../db/database';
 import type { AppLanguage, DashboardTab } from '../../types';
+import { ProductFormModal } from '../stock/ProductFormModal';
+import { StockManagementView } from '../stock/StockManagementView';
+import { RecordSaleView } from '../sales/RecordSaleView';
 import { getCopy } from './i18n';
-import { AddProductModal } from './modals/AddProductModal';
-import { RecordSaleModal } from './modals/RecordSaleModal';
 
 const DEAD_DAY_OPTIONS = [15, 30, 45, 60];
 
@@ -50,8 +47,6 @@ export function DashboardPage() {
   const { navigate } = useRouter();
   const [tab, setTab] = useState<DashboardTab>('overview');
   const [addOpen, setAddOpen] = useState(false);
-  const [saleOpen, setSaleOpen] = useState(false);
-  const [search, setSearch] = useState('');
   const [stockFilter, setStockFilter] = useState<'all' | 'low' | 'dead'>('all');
   const [isOnline, setIsOnline] = useState(() => navigator.onLine);
   const [copied, setCopied] = useState(false);
@@ -109,21 +104,6 @@ export function DashboardPage() {
         .sort((a, b) => b.daysSinceLastSale - a.daysSinceLastSale),
     [products, deadStockDays]
   );
-
-  const filteredStock = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return products.filter((p) => {
-      const matchSearch =
-        !q ||
-        p.name.toLowerCase().includes(q) ||
-        p.hindiName.toLowerCase().includes(q) ||
-        p.category.toLowerCase().includes(q);
-      if (!matchSearch) return false;
-      if (stockFilter === 'low') return p.stock <= p.reorderLevel;
-      if (stockFilter === 'dead') return p.daysSinceLastSale >= deadStockDays;
-      return true;
-    });
-  }, [products, search, stockFilter, deadStockDays]);
 
   const toggleLanguage = async () => {
     await saveShopProfile({ language: lang === 'en' ? 'hi' : 'en' });
@@ -232,7 +212,7 @@ export function DashboardPage() {
             variant="primary"
             size="md"
             className="w-full"
-            onClick={() => setSaleOpen(true)}
+            onClick={() => setTab('sale')}
           >
             <ShoppingCart className="h-4 w-4" strokeWidth={2.5} /> {t.actionRecordSale}
           </Button>
@@ -443,7 +423,7 @@ export function DashboardPage() {
                     variant="primary"
                     size="md"
                     className="h-14 w-full justify-start rounded-2xl px-4"
-                    onClick={() => setSaleOpen(true)}
+                    onClick={() => setTab('sale')}
                   >
                     <ShoppingCart className="h-5 w-5 shrink-0" />
                     <span className="truncate">{t.actionRecordSale}</span>
@@ -643,7 +623,7 @@ export function DashboardPage() {
                           variant="primary"
                           size="sm"
                           className="mt-4"
-                          onClick={() => setSaleOpen(true)}
+                          onClick={() => setTab('sale')}
                         >
                           <ShoppingCart className="h-4 w-4" /> {t.actionRecordSale}
                         </Button>
@@ -682,119 +662,22 @@ export function DashboardPage() {
 
           {/* ---------------- STOCK TAB ---------------- */}
           {tab === 'stock' && (
-            <div className="space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <h1 className="font-display text-3xl font-extrabold text-forest-dark">
-                  {t.navStock} ({products.length})
-                </h1>
-                <Button variant="forest" onClick={() => setAddOpen(true)}>
-                  <PackagePlus className="h-4 w-4" /> {t.actionAddProduct}
-                </Button>
-              </div>
+            <StockManagementView
+              key={stockFilter}
+              lang={lang}
+              products={products}
+              initialStatusFilter={stockFilter}
+              deadStockDays={deadStockDays}
+            />
+          )}
 
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="relative flex-1">
-                  <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink/50" />
-                  <input
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    placeholder={t.searchPlaceholder}
-                    className="w-full rounded-full border-3 border-ink bg-paper py-2.5 pl-10 pr-4 text-sm font-bold text-ink shadow-retro-sm focus:outline-none focus:ring-2 focus:ring-forest"
-                  />
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {(['all', 'low', 'dead'] as const).map((f) => (
-                    <button
-                      key={f}
-                      onClick={() => setStockFilter(f)}
-                      className={`rounded-full border-3 border-ink px-4 py-1.5 font-display text-xs font-extrabold ${
-                        stockFilter === f
-                          ? f === 'low'
-                            ? 'bg-mustard shadow-retro-sm'
-                            : 'bg-forest text-paper shadow-retro-sm'
-                          : 'bg-paper text-ink'
-                      }`}
-                    >
-                      {f === 'all' ? 'All' : f === 'low' ? t.statLowStock : t.statNoMovement}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {filteredStock.length === 0 ? (
-                <Card tone="paper" className="p-8 text-center">
-                  <p className="font-display text-lg font-extrabold text-forest-dark">
-                    No matching products found.
-                  </p>
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    className="mt-4"
-                    onClick={() => setAddOpen(true)}
-                  >
-                    <PackagePlus className="h-4 w-4" /> {t.actionAddProduct}
-                  </Button>
-                </Card>
-              ) : (
-                <div className="grid gap-3.5 sm:grid-cols-2">
-                  {filteredStock.map((item) => {
-                    const isLow = item.stock <= item.reorderLevel;
-                    return (
-                      <Card
-                        key={item.id}
-                        tone={isLow ? 'mustard' : 'paper'}
-                        className="flex flex-col justify-between gap-3 p-4"
-                      >
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="min-w-0">
-                            <h3 className="truncate font-display text-lg font-extrabold text-forest-dark">
-                              {lang === 'en' ? item.name : item.hindiName}
-                            </h3>
-                            <p className="text-xs font-bold text-ink/70">
-                              {item.category} • ₹{item.price}/{item.unit} • Min {item.reorderLevel}
-                            </p>
-                          </div>
-                          <div className="text-right">
-                            <p className="font-display text-2xl font-extrabold tabular-nums">
-                              {item.stock}
-                            </p>
-                            <p className="text-[11px] font-bold text-ink/70">{item.unit}</p>
-                          </div>
-                        </div>
-
-                        <div className="flex items-center justify-between gap-2 border-t-2 border-ink/15 pt-3">
-                          <button
-                            onClick={() => item.id && void deleteProduct(item.id)}
-                            className="inline-flex h-9 w-9 items-center justify-center rounded-full border-2 border-ink bg-paper text-awning hover:bg-awning-soft"
-                            aria-label="Delete product"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
-
-                          <div className="flex items-center gap-2">
-                            <Button
-                              variant="secondary"
-                              size="sm"
-                              disabled={item.stock === 0}
-                              onClick={() => item.id && void recordQuickSale(item.id, 1)}
-                            >
-                              <Minus className="h-3.5 w-3.5" /> 1 Sale
-                            </Button>
-                            <Button
-                              variant="forest"
-                              size="sm"
-                              onClick={() => item.id && void restockItem(item.id, 5)}
-                            >
-                              <Plus className="h-3.5 w-3.5" /> 5
-                            </Button>
-                          </div>
-                        </div>
-                      </Card>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
+          {/* ---------------- FAST RECORD SALE TAB ---------------- */}
+          {tab === 'sale' && (
+            <RecordSaleView
+              lang={lang}
+              products={products}
+              onDoneNavigate={() => setTab('overview')}
+            />
           )}
 
           {/* ---------------- REORDER TAB ---------------- */}
@@ -875,7 +758,7 @@ export function DashboardPage() {
                 <h1 className="font-display text-3xl font-extrabold text-forest-dark">
                   {t.recentSalesTitle} ({sales.length})
                 </h1>
-                <Button variant="primary" onClick={() => setSaleOpen(true)}>
+                <Button variant="primary" onClick={() => setTab('sale')}>
                   <ShoppingCart className="h-4 w-4" /> {t.actionRecordSale}
                 </Button>
               </div>
@@ -1022,12 +905,18 @@ export function DashboardPage() {
           </button>
 
           <button
-            onClick={() => setSaleOpen(true)}
-            className="mx-auto -mt-5 flex h-14 w-14 flex-col items-center justify-center rounded-full border-3 border-ink bg-forest text-mustard shadow-retro active:translate-y-0.5"
+            onClick={() => setTab('sale')}
+            className={`mx-auto -mt-5 flex h-14 w-14 flex-col items-center justify-center rounded-full border-3 border-ink shadow-retro active:translate-y-0.5 ${
+              tab === 'sale' ? 'bg-mustard text-ink' : 'bg-forest text-mustard'
+            }`}
             aria-label={t.actionRecordSale}
           >
             <Plus className="h-6 w-6" strokeWidth={3} />
-            <span className="text-[9px] font-extrabold uppercase leading-none text-paper">
+            <span
+              className={`text-[9px] font-extrabold uppercase leading-none ${
+                tab === 'sale' ? 'text-ink' : 'text-paper'
+              }`}
+            >
               {t.navSale}
             </span>
           </button>
@@ -1060,13 +949,7 @@ export function DashboardPage() {
       </nav>
 
       {/* Modals */}
-      <AddProductModal open={addOpen} lang={lang} onClose={() => setAddOpen(false)} />
-      <RecordSaleModal
-        open={saleOpen}
-        lang={lang}
-        products={products}
-        onClose={() => setSaleOpen(false)}
-      />
+      <ProductFormModal open={addOpen} lang={lang} onClose={() => setAddOpen(false)} />
     </div>
   );
 }
