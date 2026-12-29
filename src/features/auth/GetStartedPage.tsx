@@ -1,10 +1,13 @@
 import { useState, type FormEvent } from 'react';
-import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
+import { AlertCircle, ArrowLeft, ArrowRight, Check } from 'lucide-react';
+import { useAuth } from '../../app/AuthContext';
 import { useRouter } from '../../app/RouterContext';
 import { KiranaMascot } from '../../components/brand/KiranaMascot';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { db, ensureSeeded } from '../../db/database';
+import { toUserErrorMessage } from '../../lib/supabase/errors';
+import { authService, shopService } from '../../services';
 import type { AppLanguage, ShopType } from '../../types';
 
 const SHOP_TYPES: { id: ShopType; label: string; hindi: string }[] = [
@@ -16,28 +19,64 @@ const SHOP_TYPES: { id: ShopType; label: string; hindi: string }[] = [
 
 export function GetStartedPage() {
   const { navigate } = useRouter();
+  const { configured, refreshShops } = useAuth();
+
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [shopName, setShopName] = useState('');
   const [ownerName, setOwnerName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [address, setAddress] = useState('');
   const [shopType, setShopType] = useState<ShopType>('kirana');
   const [language, setLanguage] = useState<AppLanguage>('en');
   const [loadSample, setLoadSample] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    await db.profile.clear();
-    await db.profile.add({
-      name: shopName.trim() || 'My Dukaan',
-      ownerName: ownerName.trim(),
-      shopType,
-      phone: '',
-      language,
-      deadStockDays: 30,
-      createdAt: new Date().toISOString(),
-    });
-    if (loadSample) {
-      await ensureSeeded();
+    setError('');
+    setBusy(true);
+    try {
+      if (configured) {
+        const reg = await authService.register({
+          email,
+          password,
+          fullName: ownerName.trim() || shopName.trim(),
+          phone,
+        });
+        if (reg.session) {
+          await shopService.createShop({
+            name: shopName.trim(),
+            ownerName: ownerName.trim(),
+            phone: phone.trim(),
+            address: address.trim(),
+            language,
+          });
+          await refreshShops();
+        }
+      }
+
+      // Always keep local IndexedDB profile in sync for fast offline access
+      await db.profile.clear();
+      await db.profile.add({
+        name: shopName.trim() || 'My Dukaan',
+        ownerName: ownerName.trim(),
+        shopType,
+        phone: phone.trim(),
+        language,
+        deadStockDays: 30,
+        createdAt: new Date().toISOString(),
+      });
+      if (loadSample) {
+        await ensureSeeded();
+      }
+      navigate('/dashboard');
+    } catch (err) {
+      setError(toUserErrorMessage(err));
+    } finally {
+      setBusy(false);
     }
-    navigate('/dashboard');
   };
 
   return (
@@ -54,16 +93,57 @@ export function GetStartedPage() {
                 Set up your dukaan
               </h1>
               <p className="mt-1 text-sm font-semibold text-ink/75">
-                Takes 20 seconds. Saved offline right on this device.
+                {configured
+                  ? 'Create your account and shop profile on Supabase.'
+                  : 'Takes 20 seconds. Saved offline right on this device.'}
               </p>
             </div>
             <KiranaMascot className="h-16 w-16 shrink-0" mood="happy" />
           </div>
 
-          <form onSubmit={(e) => void handleSubmit(e)} className="mt-6 space-y-5">
+          <form onSubmit={(e) => void handleSubmit(e)} className="mt-6 space-y-4">
+            {error && (
+              <div className="flex items-center gap-2 rounded-2xl border-2 border-ink bg-red-100 px-3.5 py-2.5 text-xs font-bold text-red-800">
+                <AlertCircle className="h-4 w-4 shrink-0" />
+                {error}
+              </div>
+            )}
+
+            {configured && (
+              <div className="grid gap-3 rounded-2xl border-3 border-ink bg-cream/70 p-3.5 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block font-display text-xs font-extrabold uppercase text-forest-dark">
+                    Email *
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="shop@example.com"
+                    className="w-full rounded-2xl border-3 border-ink bg-paper px-3.5 py-2.5 text-sm font-semibold focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-display text-xs font-extrabold uppercase text-forest-dark">
+                    Password *
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    minLength={6}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Min 6 chars"
+                    className="w-full rounded-2xl border-3 border-ink bg-paper px-3.5 py-2.5 text-sm font-semibold focus:outline-none"
+                  />
+                </div>
+              </div>
+            )}
+
             <div>
               <label className="mb-1.5 block font-display text-sm font-bold text-forest-dark">
-                Shop Name
+                Shop Name *
               </label>
               <input
                 type="text"
@@ -75,16 +155,43 @@ export function GetStartedPage() {
               />
             </div>
 
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label className="mb-1.5 block font-display text-sm font-bold text-forest-dark">
+                  Owner Name
+                </label>
+                <input
+                  type="text"
+                  value={ownerName}
+                  onChange={(e) => setOwnerName(e.target.value)}
+                  placeholder="e.g. Rajesh Sharma"
+                  className="w-full rounded-2xl border-3 border-ink bg-cream px-4 py-3 text-sm font-semibold text-ink placeholder:text-ink/45 focus:bg-paper focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="mb-1.5 block font-display text-sm font-bold text-forest-dark">
+                  Phone Number
+                </label>
+                <input
+                  type="tel"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="9876543210"
+                  className="w-full rounded-2xl border-3 border-ink bg-cream px-4 py-3 text-sm font-semibold text-ink placeholder:text-ink/45 focus:bg-paper focus:outline-none"
+                />
+              </div>
+            </div>
+
             <div>
               <label className="mb-1.5 block font-display text-sm font-bold text-forest-dark">
-                Owner Name (optional)
+                Shop Address (optional)
               </label>
               <input
                 type="text"
-                value={ownerName}
-                onChange={(e) => setOwnerName(e.target.value)}
-                placeholder="e.g. Rajesh Sharma"
-                className="w-full rounded-2xl border-3 border-ink bg-cream px-4 py-3 text-base font-semibold text-ink placeholder:text-ink/45 focus:bg-paper focus:outline-none focus:ring-2 focus:ring-forest"
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+                placeholder="Main Market, Sector 12"
+                className="w-full rounded-2xl border-3 border-ink bg-cream px-4 py-3 text-sm font-semibold text-ink placeholder:text-ink/45 focus:bg-paper focus:outline-none"
               />
             </div>
 
@@ -149,8 +256,8 @@ export function GetStartedPage() {
               </span>
             </label>
 
-            <Button type="submit" variant="forest" size="lg" className="w-full">
-              Start Managing Stock <ArrowRight className="h-5 w-5" />
+            <Button type="submit" variant="forest" size="lg" className="w-full" disabled={busy}>
+              {busy ? 'Creating...' : 'Start Managing Stock'} <ArrowRight className="h-5 w-5" />
             </Button>
           </form>
         </Card>

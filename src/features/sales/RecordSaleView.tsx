@@ -11,10 +11,14 @@ import {
   ShoppingCart,
   Trash2,
 } from 'lucide-react';
+import { useAuth } from '../../app/AuthContext';
 import { KiranaMascot } from '../../components/brand/KiranaMascot';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { ensureSeeded, recordMultiItemSale } from '../../db/database';
+import type { PaymentMethod } from '../../lib/supabase/database.types';
+import { toUserErrorMessage } from '../../lib/supabase/errors';
+import { productService, salesService } from '../../services';
 import type { AppLanguage, ProductItem, SaleRecord } from '../../types';
 
 interface RecordSaleViewProps {
@@ -30,8 +34,12 @@ export function RecordSaleView({
   onDoneNavigate,
   onOpenScanner,
 }: RecordSaleViewProps) {
+  const { configured, user, activeShop } = useAuth();
   const [query, setQuery] = useState('');
   const [cart, setCart] = useState<Record<number, number>>({});
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cash');
+  const [clientTxId, setClientTxId] = useState<string>(() => `tx-${crypto.randomUUID()}`);
+  const [savedNotice, setSavedNotice] = useState('');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [completedSale, setCompletedSale] = useState<SaleRecord | null>(null);
@@ -144,10 +152,48 @@ export function RecordSaleView({
   };
 
   const handleConfirmSale = async () => {
-    if (cartLines.length === 0) return;
+    if (cartLines.length === 0 || saving) return;
     setSaving(true);
     setError('');
+    setSavedNotice('');
     try {
+      // If authenticated with Supabase & active shop, execute atomic PostgreSQL RPC first
+      if (configured && user && activeShop && navigator.onLine) {
+        try {
+          const remoteProducts = await productService.listProducts(activeShop.id);
+          const rpcItems: { product_id: string; quantity: number }[] = [];
+
+          for (const line of cartLines) {
+            const match = remoteProducts.find(
+              (rp) =>
+                (line.product.barcode && rp.barcode === line.product.barcode) ||
+                rp.name.toLowerCase() === line.product.name.toLowerCase()
+            );
+            if (!match) {
+              throw new Error(
+                `"${line.product.name}" is not yet in your Supabase shop catalog.`
+              );
+            }
+            rpcItems.push({ product_id: match.id, quantity: line.qty });
+          }
+
+          await salesService.recordSale({
+            shopId: activeShop.id,
+            paymentMethod,
+            clientTxId,
+            items: rpcItems,
+          });
+          setSavedNotice(
+            lang === 'en'
+              ? 'Recorded atomically in Supabase & updated locally.'
+              : 'Supabase में सुरक्षित दर्ज हो गया और लोकल स्टॉक अपडेट हुआ।'
+          );
+        } catch (rpcErr) {
+          setError(toUserErrorMessage(rpcErr, 'Could not complete Supabase sale.'));
+          return;
+        }
+      }
+
       const res = await recordMultiItemSale(
         cartLines.map((l) => ({ productId: l.product.id!, qty: l.qty }))
       );
@@ -158,6 +204,7 @@ export function RecordSaleView({
       setCompletedSale(res.sale);
       setCart({});
       setQuery('');
+      setClientTxId(`tx-${crypto.randomUUID()}`);
     } finally {
       setSaving(false);
     }
@@ -166,7 +213,9 @@ export function RecordSaleView({
   const startAnotherSale = () => {
     setCompletedSale(null);
     setError('');
+    setSavedNotice('');
     setQuery('');
+    setClientTxId(`tx-${crypto.randomUUID()}`);
     setTimeout(() => searchRef.current?.focus(), 60);
   };
 
@@ -192,6 +241,11 @@ export function RecordSaleView({
                 { dateStyle: 'medium', timeStyle: 'short' }
               )}
             </p>
+            {savedNotice && (
+              <p className="mt-2 inline-block rounded-full border-2 border-mint/60 bg-forest px-3 py-0.5 text-[11px] font-bold text-mint">
+                {savedNotice}
+              </p>
+            )}
           </div>
 
           <div className="p-5">
@@ -474,8 +528,23 @@ export function RecordSaleView({
                 </div>
               )}
 
-              {/* Total + Big Green Confirm Sale Button */}
+              {/* Total + Payment Method + Big Green Confirm Sale Button */}
               <div className="border-t-3 border-ink bg-cream p-5">
+                <div className="mb-3 flex flex-wrap gap-1.5">
+                  {(['cash', 'upi', 'card', 'credit'] as PaymentMethod[]).map((m) => (
+                    <button
+                      key={m}
+                      type="button"
+                      onClick={() => setPaymentMethod(m)}
+                      className={`rounded-full border-2 border-ink px-3 py-1 font-display text-[11px] font-extrabold uppercase ${
+                        paymentMethod === m ? 'bg-forest text-paper' : 'bg-paper text-ink'
+                      }`}
+                    >
+                      {m}
+                    </button>
+                  ))}
+                </div>
+
                 <div className="mb-4 flex items-center justify-between">
                   <span className="font-display text-base font-extrabold text-forest-dark">
                     {lang === 'en' ? 'Total Amount' : 'कुल रकम'}

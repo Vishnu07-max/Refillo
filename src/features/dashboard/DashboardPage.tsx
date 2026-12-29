@@ -9,6 +9,7 @@ import {
   ClipboardList,
   Home,
   Languages,
+  LogOut,
   Package,
   PackagePlus,
   Plus,
@@ -20,6 +21,7 @@ import {
   Wifi,
   WifiOff,
 } from 'lucide-react';
+import { useAuth } from '../../app/AuthContext';
 import { useRouter } from '../../app/RouterContext';
 import { KiranaMascot } from '../../components/brand/KiranaMascot';
 import { RefilloLogo } from '../../components/brand/RefilloLogo';
@@ -54,6 +56,7 @@ const DEAD_DAY_OPTIONS = [30, 60, 90];
 
 export function DashboardPage() {
   const { navigate } = useRouter();
+  const { user, activeShop, logout } = useAuth();
   const [tab, setTab] = useState<DashboardTab>('overview');
   const [addOpen, setAddOpen] = useState(false);
   const [prefilledBarcode, setPrefilledBarcode] = useState('');
@@ -925,6 +928,29 @@ export function DashboardPage() {
                 salesCount={sales.length}
                 movementCount={movementCount}
               />
+
+              {user && (
+                <Card tone="mint" className="p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <p className="font-display text-sm font-extrabold text-ink">
+                        {user.email}
+                      </p>
+                      <p className="text-xs font-bold text-ink/75">
+                        {activeShop ? `Shop: ${activeShop.name}` : 'Supabase session active'}
+                      </p>
+                    </div>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => void logout().then(() => navigate('/login'))}
+                    >
+                      <LogOut className="h-4 w-4" />
+                      {lang === 'en' ? 'Logout' : 'लॉगआउट'}
+                    </Button>
+                  </div>
+                </Card>
+              )}
 
               <Card tone="cream" className="p-6">
                 <h3 className="font-display text-lg font-extrabold text-forest-dark">
