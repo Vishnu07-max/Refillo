@@ -8,6 +8,7 @@ interface ProductFormModalProps {
   open: boolean;
   lang: AppLanguage;
   initialProduct?: ProductItem | null;
+  initialBarcode?: string;
   onClose: () => void;
 }
 
@@ -42,6 +43,7 @@ export function ProductFormModal({
   open,
   lang,
   initialProduct = null,
+  initialBarcode = '',
   onClose,
 }: ProductFormModalProps) {
   const isEdit = Boolean(initialProduct?.id);
@@ -81,10 +83,10 @@ export function ProductFormModal({
       setSellingPrice('');
       setStock('10');
       setReorderLevel('5');
-      setBarcode('');
+      setBarcode(initialBarcode || '');
       setExpiryDate('');
     }
-  }, [open, initialProduct]);
+  }, [open, initialProduct, initialBarcode]);
 
   if (!open) return null;
 

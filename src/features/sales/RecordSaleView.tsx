@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState, type FormEvent } from 'react';
 import {
   AlertCircle,
-  Barcode,
+  Camera,
   CheckCircle2,
   Minus,
   Package,
@@ -21,9 +21,15 @@ interface RecordSaleViewProps {
   lang: AppLanguage;
   products: ProductItem[];
   onDoneNavigate?: () => void;
+  onOpenScanner?: () => void;
 }
 
-export function RecordSaleView({ lang, products, onDoneNavigate }: RecordSaleViewProps) {
+export function RecordSaleView({
+  lang,
+  products,
+  onDoneNavigate,
+  onOpenScanner,
+}: RecordSaleViewProps) {
   const [query, setQuery] = useState('');
   const [cart, setCart] = useState<Record<number, number>>({});
   const [error, setError] = useState('');
@@ -294,9 +300,19 @@ export function RecordSaleView({ lang, products, onDoneNavigate }: RecordSaleVie
                   ? 'Search product name or scan barcode...'
                   : 'सामान का नाम या बारकोड लिखें...'
               }
-              className="w-full rounded-full border-3 border-ink bg-paper py-3.5 pl-12 pr-12 text-base font-bold text-ink shadow-retro-sm placeholder:text-ink/45 focus:outline-none focus:ring-2 focus:ring-forest"
+              className="w-full rounded-full border-3 border-ink bg-paper py-3.5 pl-12 pr-14 text-base font-bold text-ink shadow-retro-sm placeholder:text-ink/45 focus:outline-none focus:ring-2 focus:ring-forest"
             />
-            <Barcode className="pointer-events-none absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2 text-ink/45" />
+            {onOpenScanner && (
+              <button
+                type="button"
+                onClick={onOpenScanner}
+                className="absolute right-2 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border-2 border-ink bg-mustard text-ink hover:bg-mustard-deep"
+                aria-label={lang === 'en' ? 'Scan barcode with camera' : 'कैमरे से बारकोड स्कैन करें'}
+                title={lang === 'en' ? 'Scan barcode with camera' : 'कैमरे से बारकोड स्कैन करें'}
+              >
+                <Camera className="h-5 w-5" strokeWidth={2.5} />
+              </button>
+            )}
           </form>
 
           {matchingProducts.length === 0 ? (

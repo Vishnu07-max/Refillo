@@ -18,6 +18,7 @@ import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { db, deleteProduct, ensureSeeded } from '../../db/database';
 import type { AppLanguage, ProductItem, StockMovementType } from '../../types';
+import { getExpiryInfo } from '../expiry/expiryUtils';
 import { DeleteConfirmModal } from './DeleteConfirmModal';
 import { ProductFormModal } from './ProductFormModal';
 import { StockAdjustModal } from './StockAdjustModal';
@@ -407,11 +408,29 @@ export function StockManagementView({
                             <Barcode className="h-3.5 w-3.5" /> {item.barcode}
                           </span>
                         )}
-                        {item.expiryDate && (
-                          <span className="inline-flex items-center gap-1 rounded-lg bg-cream px-2 py-0.5">
-                            <CalendarDays className="h-3.5 w-3.5" /> Exp: {item.expiryDate}
-                          </span>
-                        )}
+                        {item.expiryDate && (() => {
+                          const exp = getExpiryInfo(item.expiryDate);
+                          const expCls =
+                            exp.bucket === 'expired'
+                              ? 'bg-red-600 text-white border border-ink'
+                              : exp.bucket === '7days'
+                                ? 'bg-awning text-paper border border-ink'
+                                : exp.bucket === '30days'
+                                  ? 'bg-mustard text-ink border border-ink'
+                                  : 'bg-cream text-ink/70';
+                          return (
+                            <span
+                              className={`inline-flex items-center gap-1 rounded-lg px-2 py-0.5 ${expCls}`}
+                            >
+                              <CalendarDays className="h-3.5 w-3.5" />
+                              {exp.bucket === 'expired'
+                                ? lang === 'en'
+                                  ? `Expired (${item.expiryDate})`
+                                  : `एक्सपायर (${item.expiryDate})`
+                                : `Exp: ${item.expiryDate}`}
+                            </span>
+                          );
+                        })()}
                       </div>
                     )}
 

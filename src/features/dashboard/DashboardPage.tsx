@@ -4,6 +4,8 @@ import {
   AlertTriangle,
   ArrowLeft,
   Boxes,
+  CalendarClock,
+  Camera,
   ClipboardList,
   Home,
   Languages,
@@ -29,14 +31,20 @@ import {
   db,
   ensureSeeded,
   isToday,
+  recordQuickSale,
   restockItem,
   saveShopProfile,
 } from '../../db/database';
-import type { AppLanguage, DashboardTab } from '../../types';
+import type { AppLanguage, DashboardTab, ProductItem } from '../../types';
+import { BarcodeScannerModal } from '../barcode/BarcodeScannerModal';
+import { ScanResultModal } from '../barcode/ScanResultModal';
 import { ProductFormModal } from '../stock/ProductFormModal';
+import { StockAdjustModal } from '../stock/StockAdjustModal';
 import { StockManagementView } from '../stock/StockManagementView';
 import { RecordSaleView } from '../sales/RecordSaleView';
 import { ReorderManagementView } from '../reorder/ReorderManagementView';
+import { ExpiryAlertsView } from '../expiry/ExpiryAlertsView';
+import { buildExpiryAlertList } from '../expiry/expiryUtils';
 import { DeadStockView } from '../deadstock/DeadStockView';
 import { DataSafetyPanel } from '../settings/DataSafetyPanel';
 import { requestPersistentStorage } from '../../db/backup';
@@ -48,6 +56,13 @@ export function DashboardPage() {
   const { navigate } = useRouter();
   const [tab, setTab] = useState<DashboardTab>('overview');
   const [addOpen, setAddOpen] = useState(false);
+  const [prefilledBarcode, setPrefilledBarcode] = useState('');
+  const [editingFromScan, setEditingFromScan] = useState<ProductItem | null>(null);
+  const [adjustFromScan, setAdjustFromScan] = useState<ProductItem | null>(null);
+  const [scannerOpen, setScannerOpen] = useState(false);
+  const [scannedBarcode, setScannedBarcode] = useState('');
+  const [scannedProduct, setScannedProduct] = useState<ProductItem | null>(null);
+  const [scanToast, setScanToast] = useState('');
   const [stockFilter, setStockFilter] = useState<'all' | 'low' | 'dead'>('all');
   const [isOnline, setIsOnline] = useState(() => navigator.onLine);
   const [savedMsg, setSavedMsg] = useState(false);
@@ -120,6 +135,7 @@ export function DashboardPage() {
         .sort((a, b) => b.daysSinceLastSale - a.daysSinceLastSale),
     [products, deadStockDays]
   );
+  const expiryAlerts = useMemo(() => buildExpiryAlertList(products), [products]);
 
   const toggleLanguage = async () => {
     await saveShopProfile({ language: lang === 'en' ? 'hi' : 'en' });
@@ -150,6 +166,12 @@ export function DashboardPage() {
     { id: 'overview', label: t.navDashboard, icon: Home },
     { id: 'stock', label: t.navStock, icon: Boxes, badge: products.length || undefined },
     { id: 'reorder', label: t.navReorder, icon: ClipboardList, badge: lowStockItems.length || undefined },
+    {
+      id: 'expiry',
+      label: lang === 'en' ? 'Expiry Alerts' : 'एक्सपायरी अलर्ट',
+      icon: CalendarClock,
+      badge: expiryAlerts.length || undefined,
+    },
     { id: 'deadstock', label: t.statNoMovement, icon: TrendingDown, badge: noMovementItems.length || undefined },
     { id: 'sales', label: t.navSales, icon: ReceiptText },
     { id: 'settings', label: t.navSettings, icon: Settings },
@@ -158,6 +180,49 @@ export function DashboardPage() {
   const openLowStockView = () => {
     setStockFilter('low');
     setTab('stock');
+  };
+
+  const showScanToast = (msg: string) => {
+    setScanToast(msg);
+    setTimeout(() => setScanToast(''), 2600);
+  };
+
+  const handleBarcodeScanned = (rawCode: string) => {
+    const code = rawCode.trim();
+    setScannerOpen(false);
+    if (!code) return;
+
+    const match = products.find(
+      (p) => (p.barcode || '').trim().toLowerCase() === code.toLowerCase()
+    );
+
+    if (match) {
+      setScannedBarcode(code);
+      setScannedProduct(match);
+    } else {
+      // Unknown barcode → prefill Add Product form!
+      setEditingFromScan(null);
+      setPrefilledBarcode(code);
+      setAddOpen(true);
+      showScanToast(
+        lang === 'en'
+          ? `New barcode ${code} — add product details.`
+          : `नया बारकोड ${code} — सामान की जानकारी भरें।`
+      );
+    }
+  };
+
+  const handleQuickSaleFromScan = async (product: ProductItem) => {
+    if (!product.id) return;
+    const ok = await recordQuickSale(product.id, 1);
+    setScannedProduct(null);
+    if (ok) {
+      showScanToast(
+        lang === 'en'
+          ? `Sold 1 ${product.unit} of ${product.name} (₹${product.price})`
+          : `1 ${product.unit} ${product.hindiName} बिका (₹${product.price})`
+      );
+    }
   };
 
   return (
@@ -266,6 +331,19 @@ export function DashboardPage() {
                 <span className="hidden sm:inline">{isOnline ? t.online : t.offline}</span>
               </span>
 
+              {/* Scan Barcode Button */}
+              <button
+                onClick={() => setScannerOpen(true)}
+                className="inline-flex h-9 items-center gap-1.5 rounded-full border-3 border-ink bg-mustard px-2.5 font-display text-xs font-extrabold text-ink shadow-retro-sm hover:bg-mustard-deep sm:h-10 sm:px-3.5"
+                aria-label={lang === 'en' ? 'Scan Barcode' : 'बारकोड स्कैन करें'}
+                title={lang === 'en' ? 'Scan Barcode' : 'बारकोड स्कैन करें'}
+              >
+                <Camera className="h-4 w-4" strokeWidth={2.5} />
+                <span className="hidden md:inline">
+                  {lang === 'en' ? 'Scan' : 'स्कैन'}
+                </span>
+              </button>
+
               {/* Hindi / English Toggle */}
               <button
                 onClick={() => void toggleLanguage()}
@@ -292,6 +370,12 @@ export function DashboardPage() {
 
         {/* Page Views */}
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+          {scanToast && (
+            <div className="mb-5 rounded-2xl border-3 border-ink bg-mint px-4 py-3 text-sm font-extrabold text-ink shadow-retro-sm">
+              {scanToast}
+            </div>
+          )}
+
           {dbError && (
             <div className="mb-5 rounded-2xl border-3 border-ink bg-red-100 px-4 py-3 text-sm font-extrabold text-red-800 shadow-retro-sm">
               {t.dbOpenError}
@@ -407,6 +491,24 @@ export function DashboardPage() {
                   <p className="mt-0.5 text-xs font-extrabold text-ink/75">{t.statNoMovement}</p>
                 </Card>
               </div>
+
+              {/* Compact Expiry Alert Strip (only shown when items are expired or expiring within 30 days) */}
+              {expiryAlerts.length > 0 && (
+                <button
+                  onClick={() => setTab('expiry')}
+                  className="retro-hover flex w-full flex-wrap items-center justify-between gap-2 rounded-2xl border-3 border-ink bg-awning-soft px-4 py-3 text-left shadow-retro-sm"
+                >
+                  <span className="inline-flex items-center gap-2 font-display text-sm font-extrabold text-ink">
+                    <CalendarClock className="h-5 w-5 text-awning" strokeWidth={2.5} />
+                    {lang === 'en'
+                      ? `${expiryAlerts.length} ${expiryAlerts.length === 1 ? 'item is' : 'items are'} expired or expiring within 30 days`
+                      : `${expiryAlerts.length} सामान एक्सपायर हो चुके हैं या 30 दिन में एक्सपायर होंगे`}
+                  </span>
+                  <span className="rounded-full border-2 border-ink bg-paper px-3 py-0.5 text-xs font-extrabold">
+                    {lang === 'en' ? 'View list →' : 'देखें →'}
+                  </span>
+                </button>
+              )}
 
               {/* 4 Quick Actions */}
               <section>
@@ -681,6 +783,7 @@ export function DashboardPage() {
               lang={lang}
               products={products}
               onDoneNavigate={() => setTab('overview')}
+              onOpenScanner={() => setScannerOpen(true)}
             />
           )}
 
@@ -693,6 +796,11 @@ export function DashboardPage() {
               products={products}
               sales={sales}
             />
+          )}
+
+          {/* ---------------- EXPIRY ALERTS TAB ---------------- */}
+          {tab === 'expiry' && (
+            <ExpiryAlertsView lang={lang} products={products} />
           )}
 
           {/* ---------------- NO MOVEMENT / DEAD STOCK TAB ---------------- */}
@@ -911,7 +1019,50 @@ export function DashboardPage() {
       </nav>
 
       {/* Modals */}
-      <ProductFormModal open={addOpen} lang={lang} onClose={() => setAddOpen(false)} />
+      <ProductFormModal
+        open={addOpen}
+        lang={lang}
+        initialProduct={editingFromScan}
+        initialBarcode={prefilledBarcode}
+        onClose={() => {
+          setAddOpen(false);
+          setEditingFromScan(null);
+          setPrefilledBarcode('');
+        }}
+      />
+      <BarcodeScannerModal
+        open={scannerOpen}
+        lang={lang}
+        onScan={handleBarcodeScanned}
+        onClose={() => setScannerOpen(false)}
+      />
+      <ScanResultModal
+        open={Boolean(scannedProduct)}
+        lang={lang}
+        barcode={scannedBarcode}
+        product={scannedProduct}
+        onQuickSale={(p) => void handleQuickSaleFromScan(p)}
+        onAdjustStock={(p) => {
+          setScannedProduct(null);
+          setAdjustFromScan(p);
+        }}
+        onEditProduct={(p) => {
+          setScannedProduct(null);
+          setEditingFromScan(p);
+          setAddOpen(true);
+        }}
+        onScanAgain={() => {
+          setScannedProduct(null);
+          setScannerOpen(true);
+        }}
+        onClose={() => setScannedProduct(null)}
+      />
+      <StockAdjustModal
+        open={Boolean(adjustFromScan)}
+        lang={lang}
+        product={adjustFromScan}
+        onClose={() => setAdjustFromScan(null)}
+      />
     </div>
   );
 }

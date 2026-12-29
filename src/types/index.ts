@@ -4,7 +4,7 @@ export type AppRoute = '/' | '/demo' | '/login' | '/get-started' | '/dashboard';
 
 export type ShopType = 'kirana' | 'chemist' | 'hardware' | 'stationery';
 
-export type DashboardTab = 'overview' | 'stock' | 'sale' | 'reorder' | 'deadstock' | 'sales' | 'settings';
+export type DashboardTab = 'overview' | 'stock' | 'sale' | 'reorder' | 'expiry' | 'deadstock' | 'sales' | 'settings';
 
 export type StockMovementType = 'opening' | 'in' | 'sale' | 'damage' | 'correct';
 
