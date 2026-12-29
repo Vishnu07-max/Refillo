@@ -145,7 +145,7 @@ export function GetStartedPage() {
                 className="h-5 w-5 accent-forest"
               />
               <span className="text-sm font-bold text-ink">
-                Load 8 sample Kirana items (leave unchecked to start empty)
+                Load 10 sample Kirana items (leave unchecked to start empty)
               </span>
             </label>
 

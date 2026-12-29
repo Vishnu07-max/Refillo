@@ -94,7 +94,7 @@ export function DeadStockView({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="font-display text-3xl font-extrabold text-forest-dark">
-            {lang === 'en' ? 'No Movement / Dead Stock' : 'धीमे बिकने वाला माल'}
+            {lang === 'en' ? 'No Movement' : 'नहीं बिका'}
           </h1>
           <p className="mt-1 font-display text-base font-bold text-forest">
             {lang === 'en'
@@ -134,7 +134,7 @@ export function DeadStockView({
             <p className="mt-1 font-display text-4xl font-extrabold tabular-nums text-paper">
               {rows.length}{' '}
               <span className="text-lg font-bold text-cream/85">
-                {lang === 'en' ? 'items' : 'सामान'}
+                {lang === 'en' ? (rows.length === 1 ? 'item' : 'items') : 'सामान'}
               </span>
             </p>
           </div>

@@ -260,7 +260,7 @@ export function RecordSaleView({ lang, products, onDoneNavigate }: RecordSaleVie
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h1 className="font-display text-3xl font-extrabold text-forest-dark">
-            {lang === 'en' ? 'Record Sale' : 'सेल दर्ज करें'}
+            {lang === 'en' ? 'Record Sale' : 'बिक्री दर्ज करें'}
           </h1>
           <p className="text-sm font-semibold text-ink/70">
             {lang === 'en'

@@ -81,11 +81,13 @@ export function DashboardPage() {
         void requestPersistentStorage();
       })
       .catch(() => {
-        setDbError(
-          'Local database could not open in this browser. Check storage permissions or private mode.'
-        );
+        setDbError('db-open-failed');
       });
   }, []);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [tab]);
 
   useEffect(() => {
     const onOnline = () => setIsOnline(true);
@@ -248,8 +250,12 @@ export function DashboardPage() {
                 }`}
                 title={
                   isOnline
-                    ? 'Online • Data saved locally on this device'
-                    : 'Offline • Data saved locally on this device'
+                    ? lang === 'en'
+                      ? 'Online • Saved locally on this device'
+                      : 'ऑनलाइन • इसी डिवाइस पर सेव है'
+                    : lang === 'en'
+                      ? 'Offline • Saved locally on this device'
+                      : 'ऑफ़लाइन • इसी डिवाइस पर सेव है'
                 }
               >
                 {isOnline ? (
@@ -288,7 +294,7 @@ export function DashboardPage() {
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
           {dbError && (
             <div className="mb-5 rounded-2xl border-3 border-ink bg-red-100 px-4 py-3 text-sm font-extrabold text-red-800 shadow-retro-sm">
-              {dbError}
+              {t.dbOpenError}
             </div>
           )}
           {/* ---------------- OVERVIEW TAB ---------------- */}
@@ -392,7 +398,7 @@ export function DashboardPage() {
                       <TrendingDown className="h-5 w-5 text-ink" strokeWidth={2.5} />
                     </span>
                     <span className="text-[11px] font-extrabold text-ink/70">
-                      {deadStockDays}+d
+                      {deadStockDays}+ {lang === 'en' ? 'd' : 'दिन'}
                     </span>
                   </div>
                   <p className="mt-3 font-display text-3xl font-extrabold tabular-nums text-forest-dark sm:text-4xl">
@@ -411,38 +417,38 @@ export function DashboardPage() {
                   <Button
                     variant="forest"
                     size="md"
-                    className="h-14 w-full justify-start rounded-2xl px-4"
+                    className="h-auto min-h-[58px] w-full flex-col justify-center gap-1 rounded-2xl px-3 py-3 text-center text-xs sm:flex-row sm:justify-start sm:gap-2 sm:px-4 sm:text-sm"
                     onClick={() => setAddOpen(true)}
                   >
                     <PackagePlus className="h-5 w-5 shrink-0" />
-                    <span className="truncate">{t.actionAddProduct}</span>
+                    <span className="leading-tight">{t.actionAddProduct}</span>
                   </Button>
                   <Button
                     variant="primary"
                     size="md"
-                    className="h-14 w-full justify-start rounded-2xl px-4"
+                    className="h-auto min-h-[58px] w-full flex-col justify-center gap-1 rounded-2xl px-3 py-3 text-center text-xs sm:flex-row sm:justify-start sm:gap-2 sm:px-4 sm:text-sm"
                     onClick={() => setTab('sale')}
                   >
                     <ShoppingCart className="h-5 w-5 shrink-0" />
-                    <span className="truncate">{t.actionRecordSale}</span>
+                    <span className="leading-tight">{t.actionRecordSale}</span>
                   </Button>
                   <Button
                     variant="secondary"
                     size="md"
-                    className="h-14 w-full justify-start rounded-2xl px-4"
+                    className="h-auto min-h-[58px] w-full flex-col justify-center gap-1 rounded-2xl px-3 py-3 text-center text-xs sm:flex-row sm:justify-start sm:gap-2 sm:px-4 sm:text-sm"
                     onClick={openLowStockView}
                   >
                     <AlertTriangle className="h-5 w-5 shrink-0 text-awning" />
-                    <span className="truncate">{t.actionViewLow}</span>
+                    <span className="leading-tight">{t.actionViewLow}</span>
                   </Button>
                   <Button
                     variant="mint"
                     size="md"
-                    className="h-14 w-full justify-start rounded-2xl px-4"
+                    className="h-auto min-h-[58px] w-full flex-col justify-center gap-1 rounded-2xl px-3 py-3 text-center text-xs sm:flex-row sm:justify-start sm:gap-2 sm:px-4 sm:text-sm"
                     onClick={() => setTab('reorder')}
                   >
                     <ClipboardList className="h-5 w-5 shrink-0" />
-                    <span className="truncate">{t.actionReorderList}</span>
+                    <span className="leading-tight">{t.actionReorderList}</span>
                   </Button>
                 </div>
               </section>
@@ -516,7 +522,7 @@ export function DashboardPage() {
                                     {isOut ? t.outOfStock : t.lowBadge}
                                   </span>
                                   <span className="text-xs font-bold tabular-nums text-ink/70">
-                                    {item.stock} {item.unit} left
+                                    {item.stock} {item.unit} {t.leftLabel}
                                   </span>
                                 </div>
                               </div>
@@ -584,7 +590,7 @@ export function DashboardPage() {
                               </p>
                             </div>
                             <span className="shrink-0 rounded-full border-2 border-ink bg-awning-soft px-3 py-1 text-xs font-extrabold tabular-nums text-ink">
-                              {item.daysSinceLastSale}d slow
+                              {item.daysSinceLastSale} {t.daysLabel}
                             </span>
                           </div>
                         ))}
@@ -638,7 +644,7 @@ export function DashboardPage() {
                                 {sale.productName}
                               </p>
                               <p className="text-xs font-bold text-ink/60">
-                                Qty: {sale.qty} •{' '}
+                                {t.qtyLabel}: {sale.qty} •{' '}
                                 {new Date(sale.createdAt).toLocaleTimeString(
                                   lang === 'hi' ? 'hi-IN' : 'en-IN',
                                   { hour: '2-digit', minute: '2-digit' }
@@ -732,7 +738,7 @@ export function DashboardPage() {
                             {sale.productName}
                           </p>
                           <p className="text-xs font-bold text-ink/60">
-                            Qty: {sale.qty} •{' '}
+                            {t.qtyLabel}: {sale.qty} •{' '}
                             {new Date(sale.createdAt).toLocaleString(
                               lang === 'hi' ? 'hi-IN' : 'en-IN',
                               { dateStyle: 'medium', timeStyle: 'short' }

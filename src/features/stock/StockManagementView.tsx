@@ -154,18 +154,18 @@ export function StockManagementView({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-3xl font-extrabold text-forest-dark">
-            {lang === 'en' ? 'Stock Management' : 'स्टॉक मैनेजमेंट'}
+            {lang === 'en' ? 'Products' : 'सभी सामान'}
           </h1>
           <p className="text-sm font-semibold text-ink/70">
             {lang === 'en'
-              ? 'Add items, update quantities, and track every change.'
-              : 'सामान जोड़ें, मात्रा बदलें और हर बदलाव का हिसाब रखें।'}
+              ? 'Add items, update quantities, and check every change.'
+              : 'सामान जोड़ें, मात्रा बदलें और हर बदलाव देखें।'}
           </p>
         </div>
 
         <Button variant="forest" size="md" onClick={openAdd}>
           <PackagePlus className="h-5 w-5" />
-          {lang === 'en' ? 'Add Product' : 'नया सामान जोड़ें'}
+          {lang === 'en' ? 'Add Product' : 'सामान जोड़ें'}
         </Button>
       </div>
 
@@ -188,8 +188,8 @@ export function StockManagementView({
         >
           <History className="h-4 w-4" strokeWidth={2.5} />
           {lang === 'en'
-            ? `Stock History (${movements.length})`
-            : `स्टॉक इतिहास (${movements.length})`}
+            ? `Change Log (${movements.length})`
+            : `बदलाव इतिहास (${movements.length})`}
         </button>
       </div>
 
@@ -294,7 +294,7 @@ export function StockManagementView({
                 }`}
               >
                 <span className="h-2.5 w-2.5 rounded-full border border-ink bg-amber-400" />
-                {lang === 'en' ? `Running Low (${counts.low})` : `कम स्टॉक (${counts.low})`}
+                {lang === 'en' ? `Running Low (${counts.low})` : `कम सामान (${counts.low})`}
               </button>
               <button
                 onClick={() => {
@@ -326,7 +326,7 @@ export function StockManagementView({
               <div className="mt-5 flex flex-wrap justify-center gap-3">
                 <Button variant="forest" onClick={openAdd}>
                   <PackagePlus className="h-4 w-4" />
-                  {lang === 'en' ? 'Add Product' : 'नया सामान जोड़ें'}
+                  {lang === 'en' ? 'Add Product' : 'सामान जोड़ें'}
                 </Button>
                 <Button variant="primary" onClick={() => void ensureSeeded()}>
                   <Package className="h-4 w-4" />
@@ -355,7 +355,7 @@ export function StockManagementView({
                       }
                     : status === 'low'
                       ? {
-                          label: lang === 'en' ? 'Running low' : 'कम स्टॉक',
+                          label: lang === 'en' ? 'Running low' : 'कम सामान',
                           pill: 'bg-mustard text-ink',
                           border: 'border-amber-600',
                         }

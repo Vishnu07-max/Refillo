@@ -88,9 +88,9 @@ export function ProductPreviewSection() {
         </div>
 
         {/* Laptop + Overlapping Mobile Mockup */}
-        <div className="relative mx-auto mt-10 max-w-5xl pb-8 lg:pb-0">
+        <div className="relative mx-auto mt-10 max-w-6xl pb-8 lg:pb-0">
           {/* Laptop Mockup */}
-          <div className="w-full lg:w-[86%]">
+          <div className="w-full lg:w-[76%]">
             <div className="rounded-t-[1.75rem] border-4 border-ink bg-forest-dark p-3 shadow-retro-lg sm:p-4">
               {/* Top Browser / App Bar */}
               <div className="mb-3 flex items-center justify-between px-1">
@@ -107,7 +107,7 @@ export function ProductPreviewSection() {
               </div>
 
               {/* Laptop Screen Interior */}
-              <div className="rounded-2xl border-3 border-ink bg-cream p-4 sm:p-5">
+              <div className="overflow-hidden rounded-2xl border-3 border-ink bg-cream p-3 sm:p-5">
                 <div className="grid gap-4 md:grid-cols-12">
                   {/* Mini Sidebar */}
                   <div className="hidden rounded-2xl border-3 border-ink bg-check-forest p-3 text-paper md:col-span-3 md:flex md:flex-col md:justify-between">
@@ -171,7 +171,7 @@ export function ProductPreviewSection() {
                         {filtered.map((item) => (
                           <div
                             key={item.name}
-                            className="flex items-center justify-between gap-2 px-4 py-2.5"
+                            className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 sm:px-4"
                           >
                             <div className="min-w-0">
                               <p className="truncate font-display text-sm font-bold text-ink">
@@ -213,7 +213,7 @@ export function ProductPreviewSection() {
           </div>
 
           {/* Overlapping Mobile Mockup */}
-          <div className="mx-auto mt-8 w-[260px] lg:absolute lg:bottom-4 lg:right-0 lg:mt-0 lg:w-[245px]">
+          <div className="mx-auto mt-8 w-[260px] lg:absolute lg:bottom-2 lg:right-0 lg:mt-0 lg:w-[235px]">
             <div className="rounded-[2.2rem] border-4 border-ink bg-ink p-2.5 shadow-retro-lg">
               <div className="mx-auto mb-2 h-1.5 w-16 rounded-full bg-cream/30" />
               <div className="rounded-[1.6rem] border-2 border-ink bg-check-forest p-3.5 text-paper">

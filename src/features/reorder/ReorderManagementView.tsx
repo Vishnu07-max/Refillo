@@ -119,7 +119,7 @@ export function ReorderManagementView({
       <div className="no-print flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="font-display text-3xl font-extrabold text-forest-dark">
-            {lang === 'en' ? 'Low Stock & Reorder' : 'कम स्टॉक और रीऑर्डर'}
+            {lang === 'en' ? 'Low Stock & Reorder List' : 'कम सामान और दोबारा मंगवाएं'}
           </h1>
           <p className="text-sm font-semibold text-ink/70">
             {lang === 'en'
@@ -247,7 +247,7 @@ export function ReorderManagementView({
             {lowCount}
           </p>
           <p className="text-[11px] font-extrabold uppercase tracking-wide opacity-90">
-            {lang === 'en' ? 'Low Stock' : 'कम स्टॉक'}
+            {lang === 'en' ? 'Low Stock' : 'कम सामान'}
           </p>
         </button>
       </div>
@@ -332,7 +332,7 @@ export function ReorderManagementView({
                             : 'ख़त्म'
                           : lang === 'en'
                             ? 'Low stock'
-                            : 'कम स्टॉक'}
+                            : 'कम सामान'}
                       </span>
                       <span className="rounded-lg bg-cream px-2 py-0.5 text-[10px] font-bold text-ink/70">
                         {row.usedSalesHistory

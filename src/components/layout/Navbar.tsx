@@ -1,12 +1,20 @@
-import { Menu, X } from 'lucide-react';
+import { Languages, Menu, X } from 'lucide-react';
 import { useState } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
 import { useRouter } from '../../app/RouterContext';
+import { db, saveShopProfile } from '../../db/database';
 import { RefilloLogo } from '../brand/RefilloLogo';
 import { Button } from '../ui/Button';
 
 export function Navbar() {
   const { route, navigate } = useRouter();
   const [open, setOpen] = useState(false);
+  const profile = useLiveQuery(() => db.profile.toCollection().first(), []);
+  const lang = profile?.language ?? 'en';
+
+  const toggleLanguage = async () => {
+    await saveShopProfile({ language: lang === 'en' ? 'hi' : 'en' });
+  };
 
   const go = (target: '/' | '/demo' | '/login' | '/get-started', section?: string) => {
     setOpen(false);
@@ -50,11 +58,19 @@ export function Navbar() {
 
         {/* Desktop Actions */}
         <div className="hidden items-center gap-3 md:flex">
+          <button
+            onClick={() => void toggleLanguage()}
+            className="inline-flex items-center gap-1.5 rounded-full border-3 border-ink bg-paper px-3 py-1.5 font-display text-xs font-extrabold text-ink shadow-retro-sm hover:bg-mustard"
+            aria-label="Switch language"
+          >
+            <Languages className="h-4 w-4 text-forest" />
+            {lang === 'en' ? 'हिन्दी' : 'ENG'}
+          </button>
           <Button variant="secondary" size="sm" onClick={() => go('/login')}>
-            Login
+            {lang === 'en' ? 'Login' : 'लॉगिन'}
           </Button>
           <Button variant="forest" size="sm" onClick={() => go('/get-started')}>
-            Get Started
+            {lang === 'en' ? 'Get Started' : 'शुरू करें'}
           </Button>
         </div>
 
@@ -90,12 +106,25 @@ export function Navbar() {
             >
               About
             </button>
+            <button
+              onClick={() => {
+                void toggleLanguage();
+                setOpen(false);
+              }}
+              className="inline-flex items-center justify-between rounded-2xl border-2 border-ink bg-mustard/60 px-4 py-3 text-left font-display font-bold"
+            >
+              <span>{lang === 'en' ? 'Language / भाषा' : 'भाषा / Language'}</span>
+              <span className="inline-flex items-center gap-1 text-sm font-extrabold">
+                <Languages className="h-4 w-4" />
+                {lang === 'en' ? 'हिन्दी' : 'English'}
+              </span>
+            </button>
             <div className="mt-2 grid grid-cols-2 gap-3">
               <Button variant="secondary" size="md" onClick={() => go('/login')}>
-                Login
+                {lang === 'en' ? 'Login' : 'लॉगिन'}
               </Button>
               <Button variant="forest" size="md" onClick={() => go('/get-started')}>
-                Get Started
+                {lang === 'en' ? 'Get Started' : 'शुरू करें'}
               </Button>
             </div>
           </div>

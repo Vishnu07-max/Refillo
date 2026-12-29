@@ -338,7 +338,7 @@ export function ProductFormModal({
           </div>
 
           {/* Actions */}
-          <div className="flex gap-3 pt-2">
+          <div className="flex gap-3 pb-4 pt-3">
             <Button type="button" variant="secondary" size="lg" className="flex-1" onClick={onClose}>
               {lang === 'en' ? 'Cancel' : 'रद्द करें'}
             </Button>
